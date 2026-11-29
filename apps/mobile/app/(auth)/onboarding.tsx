@@ -1,170 +1,170 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { Button } from '@/components';
-import { useWatermelonTheme } from '@/theme';
+import React, { useState } from "react";
+import { View, Text, Pressable, Image } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { Button } from "@/components";
+import { useWatermelonTheme } from "@/theme";
+import { cn } from "@/lib/utils";
 
 const slides: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle: string;
-  tag: string;
+  label: string;
 }[] = [
   {
-    icon: 'receipt-outline',
-    title: 'Track Every Shared Expense',
+    icon: "receipt-outline",
+    title: "Track every shared expense",
     subtitle:
-      'Keep group trips, flatmates, dinners, and couples on the same page with real-time shared expense ledgers.',
-    tag: 'SHARED LEDGERS',
+      "Keep group trips, flatmates, dinners, and couples aligned with real-time shared expense ledgers.",
+    label: "Shared ledgers",
   },
   {
-    icon: 'git-network-outline',
-    title: 'Smart Debt Simplification',
+    icon: "git-network-outline",
+    title: "Smart debt simplification",
     subtitle:
-      'MatrixSplit runs min-cash-flow graph algorithms to reduce 10+ member debts to minimal direct repayments.',
-    tag: 'MIN-CASH FLOW',
+      "MatrixSplit runs min-cash-flow graph optimization to cut complex group debts down to the fewest transfers.",
+    label: "Debt optimization",
   },
   {
-    icon: 'flash-outline',
-    title: 'Instant Multi-Rail Settlements',
+    icon: "flash-outline",
+    title: "Instant settlements",
     subtitle:
-      'Record settlements via UPI, Bank Transfer, PayPal, or Cash with payment proof and instant verification.',
-    tag: 'INSTANT SETTLEMENTS',
+      "Record repayments via UPI, bank transfer, or cash with instant balance updates for every member.",
+    label: "Multi-rail payouts",
   },
 ];
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { theme, typography, spacing, borderRadius, isDark } = useWatermelonTheme();
+  const { isDark } = useWatermelonTheme();
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const handleNext = () => {
     if (currentSlide < slides.length - 1) {
       setCurrentSlide((prev) => prev + 1);
     } else {
-      router.replace('/(auth)/welcome');
+      router.replace("/(auth)/welcome");
     }
-  };
-
-  const handleSkip = () => {
-    router.replace('/(auth)/welcome');
   };
 
   const slide = slides[currentSlide];
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top', 'bottom', 'left', 'right']}>
-      {/* Top Header */}
-      <View style={styles.topBar}>
-        <View style={styles.brandRow}>
-          <View style={[styles.miniLogo, { backgroundColor: theme.primary }]}>
-            <Ionicons name="flash" size={14} color="#FFFFFF" />
-          </View>
+    <SafeAreaView
+      edges={["top", "bottom", "left", "right"]}
+      className={cn(
+        "flex-1 justify-between px-6 py-4",
+        isDark ? "bg-[#090D16]" : "bg-[#F8FAFC]"
+      )}
+    >
+      {/* Top Bar */}
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center">
+          <Image
+            source={require("../../assets/images/icon.png")}
+            className="w-8 h-8 rounded-lg mr-2.5"
+            resizeMode="cover"
+          />
           <Text
-            style={[
-              styles.brandText,
-              { color: theme.text, fontSize: typography.fontSize.base },
-            ]}
+            className={cn(
+              "text-base font-extrabold tracking-tight",
+              isDark ? "text-white" : "text-slate-900"
+            )}
           >
             MatrixSplit
           </Text>
         </View>
 
         <Pressable
-          onPress={handleSkip}
-          style={({ pressed }) => [styles.skipBtn, { opacity: pressed ? 0.6 : 1 }]}
+          onPress={() => router.replace("/(auth)/welcome")}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          className="active:opacity-60"
         >
           <Text
-            style={[
-              styles.skipText,
-              { color: theme.textMuted, fontSize: typography.fontSize.sm },
-            ]}
+            className={cn(
+              "text-sm font-semibold",
+              isDark ? "text-slate-400" : "text-slate-500"
+            )}
           >
             Skip
           </Text>
         </Pressable>
       </View>
 
-      {/* Main Slide Card */}
-      <View style={styles.slideContainer}>
+      {/* Center Feature Card */}
+      <View className="items-center px-2">
         <View
-          style={[
-            styles.iconCircle,
-            {
-              backgroundColor: isDark ? 'rgba(16,185,129,0.12)' : '#D1FAE5',
-              borderRadius: borderRadius.full,
-            },
-          ]}
+          className={cn(
+            "w-28 h-28 rounded-full items-center justify-center mb-6 border",
+            isDark
+              ? "bg-emerald-500/15 border-emerald-500/30"
+              : "bg-emerald-50 border-emerald-200"
+          )}
         >
-          <Ionicons name={slide.icon} size={50} color={theme.primary} />
+          <Ionicons name={slide.icon} size={48} color="#10B981" />
         </View>
 
         <View
-          style={[
-            styles.tagBadge,
-            {
-              backgroundColor: isDark ? '#111827' : '#F1F5F9',
-              borderColor: theme.border,
-            },
-          ]}
+          className={cn(
+            "px-3.5 py-1.5 rounded-full border mb-4",
+            isDark
+              ? "bg-[#141D2E] border-[#23324D]"
+              : "bg-white border-slate-200 shadow-sm"
+          )}
         >
-          <Text
-            style={[
-              styles.tagText,
-              { color: theme.primary, fontSize: typography.fontSize.xs },
-            ]}
-          >
-            {slide.tag}
+          <Text className="text-xs font-bold text-emerald-500">
+            {slide.label}
           </Text>
         </View>
 
         <Text
-          style={[
-            styles.title,
-            { color: theme.text, fontSize: typography.fontSize['3xl'] },
-          ]}
+          className={cn(
+            "text-3xl font-extrabold text-center tracking-tight leading-9 mb-3",
+            isDark ? "text-white" : "text-slate-900"
+          )}
         >
           {slide.title}
         </Text>
 
         <Text
-          style={[
-            styles.subtitle,
-            { color: theme.textMuted, fontSize: typography.fontSize.base },
-          ]}
+          className={cn(
+            "text-sm text-center leading-6 max-w-[320px]",
+            isDark ? "text-slate-400" : "text-slate-600"
+          )}
         >
           {slide.subtitle}
         </Text>
       </View>
 
-      {/* Bottom Navigation */}
-      <View style={styles.bottomBar}>
-        {/* Pagination Dots */}
-        <View style={styles.dotsRow}>
+      {/* Bottom Controls */}
+      <View className="pb-2">
+        {/* Interactive Pagination Dots */}
+        <View className="flex-row items-center justify-center mb-6">
           {slides.map((_, idx) => (
-            <View
+            <Pressable
               key={idx}
-              style={[
-                styles.dot,
-                {
-                  backgroundColor:
-                    idx === currentSlide ? theme.primary : theme.border,
-                  width: idx === currentSlide ? 24 : 8,
-                },
-              ]}
-            />
+              onPress={() => setCurrentSlide(idx)}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+              className="mx-1"
+            >
+              <View
+                className={cn(
+                  "h-2 rounded-full",
+                  idx === currentSlide
+                    ? "w-7 bg-emerald-500"
+                    : isDark
+                    ? "w-2 bg-[#23324D]"
+                    : "w-2 bg-slate-300"
+                )}
+              />
+            </Pressable>
           ))}
         </View>
 
         <Button
-          label={currentSlide === slides.length - 1 ? 'Get Started' : 'Next ›'}
+          label={currentSlide === slides.length - 1 ? "Get started" : "Next"}
           size="lg"
           variant="primary"
           fullWidth
@@ -174,90 +174,3 @@ export default function OnboardingScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 8,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  miniLogo: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  brandText: {
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  skipBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  skipText: {
-    fontWeight: '600',
-  },
-  slideContainer: {
-    alignItems: 'center',
-    paddingHorizontal: 28,
-    marginTop: -20,
-  },
-  iconCircle: {
-    width: 104,
-    height: 104,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  tagBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  tagText: {
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  title: {
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: 12,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    textAlign: 'center',
-    lineHeight: 24,
-    maxWidth: 320,
-  },
-  bottomBar: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-    gap: 6,
-  },
-  dot: {
-    height: 8,
-    borderRadius: 4,
-  },
-});

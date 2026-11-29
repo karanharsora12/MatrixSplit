@@ -1,37 +1,33 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Button, Input, Card, dialog } from "@/components";
+import { AuthShell, AuthInput, Button, dialog } from "@/components";
 import { useWatermelonTheme } from "@/theme";
 import { apiClient } from "../../src/services/api";
+import { cn } from "@/lib/utils";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
-  const { theme, typography, spacing, borderRadius, isDark } =
-    useWatermelonTheme();
+  const { isDark } = useWatermelonTheme();
 
   const [step, setStep] = useState<"request_otp" | "reset_password">(
-    "request_otp",
+    "request_otp"
   );
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const isEmailValid = EMAIL_REGEX.test(email.trim());
 
   const handleRequestOtp = async () => {
-    if (!email.trim()) {
-      dialog.warning("Required", "Please enter your registered email address");
+    setFormError("");
+    if (!email.trim() || !isEmailValid) {
+      setFormError("Enter the registered email address for your account.");
       return;
     }
 
@@ -44,15 +40,14 @@ export default function ForgotPasswordScreen() {
         dialog.info("Demo OTP", `Your reset OTP is: ${res.data.debugOtp}`);
       } else {
         dialog.success(
-          "OTP Sent",
-          "Check your email for the 6-digit verification code.",
+          "Code sent",
+          "Check your inbox for the 6-digit verification code."
         );
       }
       setStep("reset_password");
     } catch (err: any) {
-      dialog.error(
-        "Error",
-        err.response?.data?.message || "Failed to send OTP",
+      setFormError(
+        err.response?.data?.message || "Could not send verification code."
       );
     } finally {
       setLoading(false);
@@ -60,11 +55,13 @@ export default function ForgotPasswordScreen() {
   };
 
   const handleResetPassword = async () => {
-    if (!otp.trim() || !newPassword || newPassword.length < 8) {
-      dialog.warning(
-        "Required",
-        "Enter the 6-digit OTP and new password (min 8 chars)",
-      );
+    setFormError("");
+    if (!otp.trim() || otp.trim().length < 6) {
+      setFormError("Enter the 6-digit verification code.");
+      return;
+    }
+    if (!newPassword || newPassword.length < 8) {
+      setFormError("New password must be at least 8 characters.");
       return;
     }
 
@@ -77,305 +74,191 @@ export default function ForgotPasswordScreen() {
       });
 
       dialog.success(
-        "Success",
-        "Password reset successfully! Please sign in.",
-        () => router.replace("/(auth)/login"),
+        "Password updated",
+        "Your password has been reset. Sign in with your new password.",
+        () => router.replace("/(auth)/login")
       );
     } catch (err: any) {
-      dialog.error(
-        "Error",
-        err.response?.data?.message || "Invalid or expired OTP",
+      setFormError(
+        err.response?.data?.message || "Verification code is invalid or expired."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <SafeAreaView
-      style={[
-        styles.container,
-        { backgroundColor: isDark ? "#090D16" : "#F8FAFC" },
-      ]}
-      edges={["top", "bottom", "left", "right"]}
-    >
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => {
-            if (step === "reset_password") {
-              setStep("request_otp");
-            } else if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/(auth)/login");
-            }
-          }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={({ pressed }) => [
-            styles.iconButton,
-            {
-              backgroundColor: isDark ? "#141D2E" : "#FFFFFF",
-              borderColor: isDark ? "#23324D" : "#E2E8F0",
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-        >
-          <Ionicons name="chevron-back" size={20} color={theme.text} />
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
+  const stepProgress = (
+    <View className="flex-row items-center">
+      <View
+        className={cn(
+          "h-1.5 rounded-full mr-2",
+          step === "request_otp" ? "w-8 bg-emerald-500" : "w-3 bg-emerald-500/40"
+        )}
+      />
+      <View
+        className={cn(
+          "h-1.5 rounded-full mr-2.5",
+          step === "reset_password"
+            ? "w-8 bg-emerald-500"
+            : isDark
+            ? "w-3 bg-[#23324D]"
+            : "w-3 bg-slate-200"
+        )}
+      />
+      <Text
+        className={cn(
+          "text-xs font-semibold",
+          isDark ? "text-slate-400" : "text-slate-500"
+        )}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <View
-              style={[
-                styles.brandIcon,
-                { backgroundColor: theme.primary, borderRadius: 16 },
-              ]}
-            >
-              <Ionicons name="key-outline" size={24} color="#FFFFFF" />
-            </View>
-            <Text
-              style={[
-                styles.title,
-                { color: theme.text, fontSize: typography.fontSize["3xl"] },
-              ]}
-            >
-              Reset Password
-            </Text>
-            <Text
-              style={[
-                styles.subtitle,
-                { color: theme.textMuted, fontSize: typography.fontSize.sm },
-              ]}
-            >
-              {step === "request_otp"
-                ? "Enter your email and we'll send a 6-digit verification code"
-                : `Enter the verification code sent to ${email}`}
-            </Text>
+        Step {step === "request_otp" ? "1" : "2"} of 2
+      </Text>
+    </View>
+  );
 
-            {/* Stepper Pill */}
-            <View style={styles.stepIndicator}>
-              <View
-                style={[
-                  styles.stepDot,
-                  {
-                    backgroundColor: theme.primary,
-                    width: step === "request_otp" ? 24 : 8,
-                  },
-                ]}
-              />
-              <View
-                style={[
-                  styles.stepDot,
-                  {
-                    backgroundColor:
-                      step === "reset_password" ? theme.primary : theme.border,
-                    width: step === "reset_password" ? 24 : 8,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-
-          {/* Form Card */}
-          <Card variant="elevated" padding="lg" style={{ marginBottom: 20 }}>
-            {step === "request_otp" ? (
-              <>
-                <Input
-                  label="Email Address"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  leftIcon={
-                    <Ionicons
-                      name="mail-outline"
-                      size={18}
-                      color={theme.textMuted}
-                    />
-                  }
-                />
-
-                <Button
-                  label={loading ? "Sending Code..." : "Send Verification Code"}
-                  size="lg"
-                  variant="primary"
-                  fullWidth
-                  loading={loading}
-                  onPress={handleRequestOtp}
-                  style={{ marginTop: 10 }}
-                />
-              </>
-            ) : (
-              <>
-                <Input
-                  label="6-Digit Verification Code"
-                  placeholder="123456"
-                  value={otp}
-                  onChangeText={setOtp}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  leftIcon={
-                    <Ionicons
-                      name="shield-outline"
-                      size={18}
-                      color={theme.textMuted}
-                    />
-                  }
-                />
-
-                <Input
-                  label="New Password"
-                  placeholder="••••••••"
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  secureTextEntry={!showPassword}
-                  leftIcon={
-                    <Ionicons
-                      name="lock-closed-outline"
-                      size={18}
-                      color={theme.textMuted}
-                    />
-                  }
-                  rightIcon={
-                    <Ionicons
-                      name={showPassword ? "eye-off-outline" : "eye-outline"}
-                      size={18}
-                      color={theme.textMuted}
-                    />
-                  }
-                  onRightIconPress={() => setShowPassword(!showPassword)}
-                />
-
-                <Button
-                  label={loading ? "Updating Password..." : "Save New Password"}
-                  size="lg"
-                  variant="primary"
-                  fullWidth
-                  loading={loading}
-                  onPress={handleResetPassword}
-                  style={{ marginTop: 10 }}
-                />
-
-                <Pressable
-                  onPress={handleRequestOtp}
-                  style={({ pressed }) => [
-                    styles.resendBtn,
-                    { opacity: pressed ? 0.7 : 1 },
-                  ]}
-                >
-                  <Text style={[styles.resendText, { color: theme.primary }]}>
-                    Didn't receive code? Resend OTP
-                  </Text>
-                </Pressable>
-              </>
+  return (
+    <AuthShell
+      title="Reset password"
+      subtitle={
+        step === "request_otp"
+          ? "Enter your account email and we will send a 6-digit verification code."
+          : `Enter the 6-digit code sent to ${email.trim()} and choose a new password.`
+      }
+      onBack={() => {
+        if (step === "reset_password") {
+          setFormError("");
+          setStep("request_otp");
+        } else if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace("/(auth)/login");
+        }
+      }}
+      headerAccessory={stepProgress}
+    >
+      <View
+        className={cn(
+          "rounded-3xl p-5 border mb-5",
+          isDark
+            ? "bg-[#141D2E] border-[#23324D]"
+            : "bg-white border-slate-200 shadow-sm"
+        )}
+      >
+        {formError ? (
+          <View
+            className={cn(
+              "flex-row items-start p-3.5 rounded-2xl border mb-4",
+              isDark
+                ? "bg-rose-500/10 border-rose-500/30"
+                : "bg-rose-50 border-rose-200"
             )}
-          </Card>
-
-          {/* Footer Back to Login */}
-          <View style={styles.footerRow}>
-            <Text style={[styles.footerText, { color: theme.textMuted }]}>
-              Remembered your password?{" "}
+          >
+            <Ionicons
+              name="alert-circle"
+              size={18}
+              color="#F43F5E"
+              style={{ marginRight: 8, marginTop: 1 }}
+            />
+            <Text className="text-xs font-medium text-rose-500 flex-1 leading-4">
+              {formError}
             </Text>
+          </View>
+        ) : null}
+
+        {step === "request_otp" ? (
+          <>
+            <AuthInput
+              label="Email address"
+              placeholder="you@example.com"
+              value={email}
+              onChangeText={(val) => {
+                setEmail(val);
+                if (formError) setFormError("");
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              leftIconName="mail-outline"
+              isValid={isEmailValid}
+            />
+
+            <Button
+              label={loading ? "Sending code..." : "Send verification code"}
+              size="lg"
+              variant="primary"
+              fullWidth
+              loading={loading}
+              onPress={handleRequestOtp}
+            />
+          </>
+        ) : (
+          <>
+            <AuthInput
+              label="Verification code"
+              hint="6 digits"
+              placeholder="123456"
+              value={otp}
+              onChangeText={(val) => {
+                setOtp(val);
+                if (formError) setFormError("");
+              }}
+              keyboardType="number-pad"
+              maxLength={6}
+              leftIconName="shield-outline"
+              isValid={otp.trim().length === 6}
+            />
+
+            <AuthInput
+              label="New password"
+              hint="Min 8 characters"
+              placeholder="Enter new password"
+              value={newPassword}
+              onChangeText={(val) => {
+                setNewPassword(val);
+                if (formError) setFormError("");
+              }}
+              isPassword
+              leftIconName="lock-closed-outline"
+            />
+
+            <Button
+              label={loading ? "Saving password..." : "Save new password"}
+              size="lg"
+              variant="primary"
+              fullWidth
+              loading={loading}
+              onPress={handleResetPassword}
+            />
+
             <Pressable
-              onPress={() => router.replace("/(auth)/login")}
-              style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+              onPress={handleRequestOtp}
+              className="mt-4 py-1 items-center active:opacity-70"
             >
-              <Text style={[styles.signInLink, { color: theme.primary }]}>
-                Sign In
+              <Text className="text-xs font-bold text-emerald-500">
+                Didn't receive a code? Resend OTP
               </Text>
             </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          </>
+        )}
+      </View>
+
+      <View className="flex-row items-center justify-center py-2">
+        <Text
+          className={cn(
+            "text-sm",
+            isDark ? "text-slate-400" : "text-slate-600"
+          )}
+        >
+          Remembered your password?{" "}
+        </Text>
+        <Pressable
+          onPress={() => router.replace("/(auth)/login")}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          className="active:opacity-70"
+        >
+          <Text className="text-sm font-bold text-emerald-500">Sign in</Text>
+        </Pressable>
+      </View>
+    </AuthShell>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  topBar: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
-  },
-  header: {
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  brandIcon: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  title: {
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    textAlign: "center",
-  },
-  subtitle: {
-    textAlign: "center",
-    marginTop: 6,
-    maxWidth: 290,
-    lineHeight: 19,
-  },
-  stepIndicator: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 14,
-    gap: 6,
-  },
-  stepDot: {
-    height: 6,
-    borderRadius: 3,
-  },
-  resendBtn: {
-    alignItems: "center",
-    marginTop: 14,
-  },
-  resendText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  footerRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  footerText: {
-    fontSize: 14,
-  },
-  signInLink: {
-    fontSize: 14,
-    fontWeight: "700",
-  },
-});

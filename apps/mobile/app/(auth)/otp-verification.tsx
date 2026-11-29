@@ -1,26 +1,17 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Text, Pressable, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Button, dialog } from "@/components";
+import { AuthShell, Button, dialog } from "@/components";
 import { useWatermelonTheme } from "@/theme";
+import { cn } from "@/lib/utils";
 
 export default function OtpVerificationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string }>();
-  const { theme, typography, spacing, borderRadius, isDark } =
-    useWatermelonTheme();
+  const { isDark } = useWatermelonTheme();
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [focusedIdx, setFocusedIdx] = useState<number>(0);
   const [timer, setTimer] = useState(30);
   const [loading, setLoading] = useState(false);
   const inputsRef = useRef<(TextInput | null)[]>([]);
@@ -33,12 +24,25 @@ export default function OtpVerificationScreen() {
   }, [timer]);
 
   const handleChange = (text: string, index: number) => {
+    const cleaned = text.replace(/[^0-9]/g, "");
+    if (cleaned.length > 1) {
+      // Support pasting full 6-digit code
+      const digits = cleaned.slice(0, 6).split("");
+      const next = ["", "", "", "", "", ""];
+      digits.forEach((d, i) => {
+        next[i] = d;
+      });
+      setOtp(next);
+      const target = Math.min(digits.length, 5);
+      inputsRef.current[target]?.focus();
+      return;
+    }
+
     const newOtp = [...otp];
-    newOtp[index] = text.slice(-1);
+    newOtp[index] = cleaned;
     setOtp(newOtp);
 
-    // Auto move to next input
-    if (text && index < 5) {
+    if (cleaned && index < 5) {
       inputsRef.current[index + 1]?.focus();
     }
   };
@@ -53,8 +57,8 @@ export default function OtpVerificationScreen() {
     const code = otp.join("");
     if (code.length < 6) {
       dialog.warning(
-        "Incomplete Code",
-        "Please enter the full 6-digit verification code.",
+        "Incomplete code",
+        "Enter all 6 digits of your verification code."
       );
       return;
     }
@@ -62,219 +66,103 @@ export default function OtpVerificationScreen() {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      dialog.success("Verified", "Email verified successfully!", () =>
-        router.replace("/(tabs)"),
+      dialog.success("Verified", "Email verified successfully.", () =>
+        router.replace("/(tabs)")
       );
-    }, 1200);
+    }, 1000);
   };
 
   const handleResend = () => {
     setTimer(30);
     dialog.info(
-      "Code Resent",
-      "A new 6-digit verification code was sent to your email.",
+      "Code resent",
+      "A new 6-digit verification code was sent to your email."
     );
   };
 
+  const isComplete = otp.join("").length === 6;
+
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.background }]}
-      edges={["top", "bottom", "left", "right"]}
+    <AuthShell
+      title="Verify code"
+      subtitle={`Enter the 6-digit verification code sent to ${
+        params.email || "your email"
+      }.`}
     >
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={({ pressed }) => [
-            styles.iconButton,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-        >
-          <Ionicons name="chevron-back" size={20} color={theme.text} />
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
+      <View
+        className={cn(
+          "rounded-3xl p-5 border mb-5",
+          isDark
+            ? "bg-[#141D2E] border-[#23324D]"
+            : "bg-white border-slate-200 shadow-sm"
+        )}
       >
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <View
-              style={[
-                styles.iconBadge,
-                {
-                  backgroundColor: isDark ? "rgba(16,185,129,0.12)" : "#D1FAE5",
-                  borderRadius: borderRadius.xl,
-                },
-              ]}
-            >
-              <Ionicons
-                name="mail-unread-outline"
-                size={32}
-                color={theme.primary}
-              />
-            </View>
-            <Text
-              style={[
-                styles.title,
-                { color: theme.text, fontSize: typography.fontSize["3xl"] },
-              ]}
-            >
-              Verify OTP Code
-            </Text>
-            <Text
-              style={[
-                styles.subtitle,
-                { color: theme.textMuted, fontSize: typography.fontSize.sm },
-              ]}
-            >
-              We sent a 6-digit verification code to{" "}
-              <Text style={{ color: theme.text, fontWeight: "700" }}>
-                {params.email || "your email"}
-              </Text>
-            </Text>
-          </View>
-
-          {/* 6 Digit Inputs */}
-          <View style={styles.otpRow}>
-            {otp.map((digit, idx) => (
+        <View className="flex-row justify-between mb-6">
+          {otp.map((digit, idx) => {
+            const isFocused = focusedIdx === idx;
+            return (
               <TextInput
                 key={idx}
                 ref={(ref) => (inputsRef.current[idx] = ref)}
-                style={[
-                  styles.otpInput,
-                  {
-                    backgroundColor: theme.card,
-                    borderColor: digit ? theme.primary : theme.border,
-                    color: theme.text,
-                    borderRadius: borderRadius.md,
-                    fontVariant: ["tabular-nums"],
-                  },
-                ]}
                 keyboardType="number-pad"
-                maxLength={1}
+                maxLength={6}
                 value={digit}
+                onFocus={() => setFocusedIdx(idx)}
                 onChangeText={(val) => handleChange(val, idx)}
                 onKeyPress={(e) => handleKeyPress(e, idx)}
                 autoFocus={idx === 0}
+                className={cn(
+                  "w-12 h-14 rounded-2xl border-[1.5px] text-center text-xl font-extrabold font-mono",
+                  isDark ? "bg-[#0B111E] text-white" : "bg-slate-50 text-slate-900",
+                  isFocused
+                    ? "border-emerald-500"
+                    : digit
+                    ? "border-emerald-500/60"
+                    : isDark
+                    ? "border-[#23324D]"
+                    : "border-slate-200"
+                )}
               />
-            ))}
-          </View>
-
-          {/* Resend Countdown */}
-          <View style={styles.resendContainer}>
-            {timer > 0 ? (
-              <Text style={{ color: theme.textMuted, fontSize: 13 }}>
-                Resend code in{" "}
-                <Text
-                  style={{
-                    color: theme.primary,
-                    fontWeight: "700",
-                    fontVariant: ["tabular-nums"],
-                  }}
-                >
-                  {timer}s
-                </Text>
-              </Text>
-            ) : (
-              <Pressable
-                onPress={handleResend}
-                style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-              >
-                <Text
-                  style={{
-                    color: theme.primary,
-                    fontWeight: "700",
-                    fontSize: 14,
-                  }}
-                >
-                  Resend Verification Code
-                </Text>
-              </Pressable>
-            )}
-          </View>
-
-          <Button
-            label={loading ? "Verifying..." : "Verify & Continue"}
-            size="lg"
-            variant="primary"
-            fullWidth
-            loading={loading}
-            onPress={handleVerify}
-            style={{ marginTop: 24 }}
-          />
+            );
+          })}
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+
+        <Button
+          label={loading ? "Verifying..." : "Verify & continue"}
+          size="lg"
+          variant="primary"
+          fullWidth
+          disabled={!isComplete}
+          loading={loading}
+          onPress={handleVerify}
+        />
+
+        <View className="items-center mt-5">
+          {timer > 0 ? (
+            <Text
+              className={cn(
+                "text-xs",
+                isDark ? "text-slate-400" : "text-slate-500"
+              )}
+            >
+              Resend code in{" "}
+              <Text className="text-emerald-500 font-bold font-mono">
+                {timer}s
+              </Text>
+            </Text>
+          ) : (
+            <Pressable
+              onPress={handleResend}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="active:opacity-70"
+            >
+              <Text className="text-xs font-bold text-emerald-500">
+                Resend verification code
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </AuthShell>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  topBar: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  content: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    alignItems: "center",
-  },
-  header: {
-    alignItems: "center",
-    marginBottom: 32,
-  },
-  iconBadge: {
-    width: 64,
-    height: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  title: {
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    textAlign: "center",
-  },
-  subtitle: {
-    textAlign: "center",
-    marginTop: 8,
-    lineHeight: 20,
-    maxWidth: 290,
-  },
-  otpRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    marginBottom: 20,
-  },
-  otpInput: {
-    width: 48,
-    height: 56,
-    borderWidth: 1.5,
-    textAlign: "center",
-    fontSize: 22,
-    fontWeight: "700",
-  },
-  resendContainer: {
-    marginTop: 10,
-    alignItems: "center",
-  },
-});

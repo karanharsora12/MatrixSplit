@@ -1,49 +1,56 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useState, useRef } from "react";
+import { View, Text, Pressable, TextInput } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, Redirect } from "expo-router";
-import { Button, Input, dialog } from "@/components";
+import { AuthShell, AuthInput, Button } from "@/components";
 import { useWatermelonTheme } from "@/theme";
 import { apiClient, API_BASE_URL } from "../../src/services/api";
 import { useAuthStore } from "../../src/stores/authStore";
+import { cn } from "@/lib/utils";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { theme, isDark } = useWatermelonTheme();
+  const { isDark } = useWatermelonTheme();
   const { isAuthenticated, isHydrated, setAuth } = useAuthStore();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
+    {}
+  );
+
+  const passwordRef = useRef<TextInput>(null);
 
   if (isHydrated && isAuthenticated) {
     return <Redirect href="/(tabs)" />;
   }
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
-    {},
-  );
+  const isEmailValid = EMAIL_REGEX.test(email.trim());
 
   const handleLogin = async () => {
-    setErrors({});
-    if (!email) {
-      setErrors((prev) => ({ ...prev, email: "Email is required" }));
-      return;
+    setFormError("");
+    const nextErrors: { email?: string; password?: string } = {};
+
+    if (!email.trim()) {
+      nextErrors.email = "Enter your email address";
+    } else if (!isEmailValid) {
+      nextErrors.email = "Enter a valid email address";
     }
+
     if (!password) {
-      setErrors((prev) => ({ ...prev, password: "Password is required" }));
+      nextErrors.password = "Enter your password";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    setErrors({});
     setLoading(true);
     try {
       const res = await apiClient.post("/auth/login", {
@@ -58,235 +65,128 @@ export default function LoginScreen() {
       const serverMsg = err.response?.data?.message;
       const netMsg =
         err.message === "Network Error" || !err.response
-          ? `Cannot reach backend at ${API_BASE_URL}.\nMake sure the NestJS backend is running.`
+          ? `Cannot reach server at ${API_BASE_URL}. Check your internet connection or try again in a moment.`
           : err.message;
-      dialog.error("Login Failed", serverMsg || netMsg || "Failed to log in.");
+      setFormError(
+        Array.isArray(serverMsg)
+          ? serverMsg[0]
+          : serverMsg || netMsg || "Sign in failed. Verify your credentials."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleQuickDemo = (userEmail: string) => {
-    setEmail(userEmail);
-    setPassword("Password123!");
-  };
-
   return (
-    <SafeAreaView
-      style={[
-        styles.container,
-        { backgroundColor: isDark ? "#090D16" : "#F8FAFC" },
-      ]}
-      edges={["top", "bottom", "left", "right"]}
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to view your group balances, recent splits, and settlements."
+      activeTab="login"
     >
-      {/* Top Bar with Back */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/(auth)/welcome");
-            }
+      <View
+        className={cn(
+          "rounded-3xl p-5 border mb-5",
+          isDark
+            ? "bg-[#141D2E] border-[#23324D]"
+            : "bg-white border-slate-200 shadow-sm"
+        )}
+      >
+        {formError ? (
+          <View
+            className={cn(
+              "flex-row items-start p-3.5 rounded-2xl border mb-4",
+              isDark
+                ? "bg-rose-500/10 border-rose-500/30"
+                : "bg-rose-50 border-rose-200"
+            )}
+          >
+            <Ionicons
+              name="alert-circle"
+              size={18}
+              color="#F43F5E"
+              style={{ marginRight: 8, marginTop: 1 }}
+            />
+            <Text className="text-xs font-medium text-rose-500 flex-1 leading-4">
+              {formError}
+            </Text>
+          </View>
+        ) : null}
+
+        <AuthInput
+          label="Email address"
+          placeholder="you@example.com"
+          value={email}
+          onChangeText={(val) => {
+            setEmail(val);
+            if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
           }}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={({ pressed }) => [
-            styles.backButton,
-            {
-              backgroundColor: isDark ? "#141D2E" : "#FFFFFF",
-              borderColor: isDark ? "#23324D" : "#E2E8F0",
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-        >
-          <Ionicons name="chevron-back" size={20} color={theme.text} />
-        </Pressable>
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          leftIconName="mail-outline"
+          isValid={isEmailValid}
+          error={errors.email}
+        />
+
+        <AuthInput
+          label="Password"
+          placeholder="Enter your password"
+          value={password}
+          onChangeText={(val) => {
+            setPassword(val);
+            if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+          }}
+          isPassword
+          returnKeyType="done"
+          onSubmitEditing={handleLogin}
+          leftIconName="lock-closed-outline"
+          error={errors.password}
+        />
+
+        <View className="flex-row justify-end mb-5 -mt-1">
+          <Pressable
+            onPress={() => router.push("/(auth)/forgot-password")}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            className="active:opacity-70"
+          >
+            <Text className="text-xs font-bold text-emerald-500">
+              Forgot password?
+            </Text>
+          </Pressable>
+        </View>
+
+        <Button
+          label={loading ? "Signing in..." : "Sign in"}
+          size="lg"
+          variant="primary"
+          fullWidth
+          loading={loading}
+          onPress={handleLogin}
+        />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      {/* Bottom Helper */}
+      <View className="flex-row items-center justify-center py-2">
+        <Text
+          className={cn(
+            "text-sm",
+            isDark ? "text-slate-400" : "text-slate-600"
+          )}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <View
-              style={[
-                styles.brandIcon,
-                {
-                  backgroundColor: theme.primary,
-                  borderRadius: 16,
-                },
-              ]}
-            >
-              <Ionicons name="log-in-outline" size={24} color="#FFFFFF" />
-            </View>
-            <Text style={[styles.title, { color: theme.text }]}>
-              Welcome back
-            </Text>
-            <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-              Enter your credentials to access your ledgers and shared balances
-            </Text>
-          </View>
-
-          {/* Form */}
-          <View style={styles.formSection}>
-            <Input
-              label="Email Address"
-              placeholder="you@example.com"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              error={errors.email}
-              leftIcon={
-                <Ionicons
-                  name="mail-outline"
-                  size={18}
-                  color={theme.textMuted}
-                />
-              }
-            />
-
-            <Input
-              label="Password"
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              error={errors.password}
-              leftIcon={
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={18}
-                  color={theme.textMuted}
-                />
-              }
-              rightIcon={
-                <Ionicons
-                  name={showPassword ? "eye-off-outline" : "eye-outline"}
-                  size={18}
-                  color={theme.textMuted}
-                />
-              }
-              onRightIconPress={() => setShowPassword(!showPassword)}
-            />
-
-            <View style={styles.forgotRow}>
-              <Pressable
-                onPress={() => router.push("/(auth)/forgot-password")}
-                style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-              >
-                <Text style={[styles.forgotText, { color: theme.primary }]}>
-                  Forgot Password?
-                </Text>
-              </Pressable>
-            </View>
-
-            <Button
-              label={loading ? "Signing in..." : "Sign In"}
-              size="lg"
-              variant="primary"
-              fullWidth
-              loading={loading}
-              onPress={handleLogin}
-            />
-          </View>
-
-          {/* Sign Up Redirect */}
-          <View style={styles.footerRow}>
-            <Text style={[styles.footerText, { color: theme.textMuted }]}>
-              Don't have an account?{" "}
-            </Text>
-            <Pressable
-              onPress={() => router.push("/(auth)/signup")}
-              style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Text style={[styles.signUpLink, { color: theme.primary }]}>
-                Sign Up
-              </Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          New to MatrixSplit?{" "}
+        </Text>
+        <Pressable
+          onPress={() => router.replace("/(auth)/signup")}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          className="active:opacity-70"
+        >
+          <Text className="text-sm font-bold text-emerald-500">
+            Create an account
+          </Text>
+        </Pressable>
+      </View>
+    </AuthShell>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  topBar: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 0,
-    paddingBottom: 32,
-  },
-  header: {
-    alignItems: "center",
-    marginTop: 32,
-    marginBottom: 28,
-  },
-  brandIcon: {
-    width: 52,
-    height: 52,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 14,
-    textAlign: "center",
-    marginTop: 6,
-    maxWidth: 290,
-    lineHeight: 20,
-  },
-  formSection: {
-    marginBottom: 20,
-  },
-  forgotRow: {
-    alignItems: "flex-end",
-    marginBottom: 16,
-    marginTop: -4,
-  },
-  forgotText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  footerRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  footerText: {
-    fontSize: 14,
-  },
-  signUpLink: {
-    fontSize: 14,
-    fontWeight: "700",
-  },
-});

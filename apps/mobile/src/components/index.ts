@@ -82,4 +82,6 @@ export * from './BalanceCard';
 export * from './BottomSheet';
 export * from './EmptyState';
 export * from './Skeleton';
+export * from './AuthInput';
+export * from './AuthShell';
 export * from '../lib/dialog';
