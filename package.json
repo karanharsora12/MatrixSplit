@@ -7,6 +7,7 @@
     "apps/*"
   ],
   "scripts": {
+    "postinstall": "npm --workspace=@matrixsplit/shared run build",
     "build": "npm --workspace=@matrixsplit/shared run build && npm --workspace=@matrixsplit/backend run build",
     "build:all": "npm run build --workspaces --if-present",
     "build:backend": "npm --workspace=@matrixsplit/shared run build && npm --workspace=@matrixsplit/backend run build",
