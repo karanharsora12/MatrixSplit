@@ -44,7 +44,14 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <WatermelonThemeProvider isDark={isDark}>
           <StatusBar style={isDark ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: {
+                backgroundColor: isDark ? '#090D16' : '#F8FAFC',
+              },
+            }}
+          >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen

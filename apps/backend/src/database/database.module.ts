@@ -71,14 +71,30 @@ async function ensureDatabaseExists() {
         const config = getDbConfig();
         await ensureDatabaseExists();
 
+        const isCloudDb =
+          Boolean(
+            config.connectionString &&
+              (config.connectionString.includes('neon.tech') ||
+                config.connectionString.includes('sslmode=require') ||
+                (!config.connectionString.includes('localhost') &&
+                  !config.connectionString.includes('127.0.0.1'))),
+          ) ||
+          (config.host &&
+            !config.host.includes('localhost') &&
+            !config.host.includes('127.0.0.1'));
+
         const pool = config.connectionString
-          ? new Pool({ connectionString: config.connectionString })
+          ? new Pool({
+              connectionString: config.connectionString,
+              ssl: isCloudDb ? { rejectUnauthorized: false } : undefined,
+            })
           : new Pool({
               host: config.host,
               port: config.port,
               user: config.user,
               password: config.password,
               database: config.database,
+              ssl: isCloudDb ? { rejectUnauthorized: false } : undefined,
             });
 
         try {

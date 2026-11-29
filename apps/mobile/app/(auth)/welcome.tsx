@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, Redirect } from "expo-router";
 import { Button } from "@/components";
 import { useWatermelonTheme } from "@/theme";
 import { useAuthStore } from "../../src/stores/authStore";
@@ -10,27 +10,11 @@ import { useAuthStore } from "../../src/stores/authStore";
 export default function WelcomeScreen() {
   const router = useRouter();
   const { theme, isDark } = useWatermelonTheme();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const { isAuthenticated, isHydrated, setAuth } = useAuthStore();
 
-  const handleInstantDemo = () => {
-    setAuth(
-      {
-        id: "usr-demo-alice",
-        email: "alice@matrixsplit.com",
-        fullName: "Alice Johnson",
-        defaultCurrency: "INR",
-        preferredLanguage: "en",
-        themePreference: "system",
-        isEmailVerified: true,
-        profileImage: null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      "demo_access_token",
-      "demo_refresh_token",
-    );
-    router.replace("/(tabs)");
-  };
+  if (isHydrated && isAuthenticated) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   return (
     <SafeAreaView

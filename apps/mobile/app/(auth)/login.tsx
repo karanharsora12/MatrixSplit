@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, Redirect } from "expo-router";
 import { Button, Input, dialog } from "@/components";
 import { useWatermelonTheme } from "@/theme";
 import { apiClient, API_BASE_URL } from "../../src/services/api";
@@ -19,7 +19,11 @@ import { useAuthStore } from "../../src/stores/authStore";
 export default function LoginScreen() {
   const router = useRouter();
   const { theme, isDark } = useWatermelonTheme();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const { isAuthenticated, isHydrated, setAuth } = useAuthStore();
+
+  if (isHydrated && isAuthenticated) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -124,15 +124,15 @@ export default function GroupsScreen() {
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
-      className="flex-1 bg-[#090D16]"
+      className={cn("flex-1", isDark ? "bg-[#090D16]" : "bg-[#F8FAFC]")}
     >
       {/* Top Header Bar */}
-      <View className="flex-row items-center justify-between px-5 pt-2 pb-3.5 border-b border-[#1E293B]">
+      <View className={cn("flex-row items-center justify-between px-5 pt-2 pb-3.5 border-b", isDark ? "border-[#1E293B]" : "border-slate-200")}>
         <View>
-          <Text className="text-2xl font-extrabold text-white tracking-tight">
+          <Text className={cn("text-2xl font-extrabold tracking-tight", isDark ? "text-white" : "text-slate-900")}>
             Groups
           </Text>
-          <Text className="text-xs text-slate-400 mt-0.5">
+          <Text className={cn("text-xs mt-0.5", isDark ? "text-slate-400" : "text-slate-500")}>
             {groups
               ? `${groups.length} active ${groups.length === 1 ? "group" : "groups"}`
               : "Manage your shared groups"}
@@ -143,15 +143,15 @@ export default function GroupsScreen() {
         <View className="flex-row items-center">
           <Pressable
             onPress={() => setJoinSheetVisible(true)}
-            className="flex-row items-center h-9 px-3.5 rounded-xl bg-[#141D2E] border border-[#23324D] active:scale-95 active:bg-[#1E2A42] mr-2"
+            className={cn("flex-row items-center h-9 px-3.5 rounded-xl border active:scale-95 mr-2", isDark ? "bg-[#141D2E] border-[#23324D] active:bg-[#1E2A42]" : "bg-white border-slate-200 active:bg-slate-50 shadow-sm")}
           >
             <Ionicons
               name="enter-outline"
               size={16}
-              color="#94A3B8"
+              color={isDark ? "#94A3B8" : "#64748B"}
               style={{ marginRight: 4 }}
             />
-            <Text className="text-xs font-bold text-slate-200">
+            <Text className={cn("text-xs font-bold", isDark ? "text-slate-200" : "text-slate-700")}>
               Join
             </Text>
           </Pressable>
@@ -174,19 +174,19 @@ export default function GroupsScreen() {
       {/* Search & Category Filter Section */}
       <View className="pt-3.5">
         {/* Search Bar */}
-        <View className="flex-row items-center h-11 px-3.5 rounded-2xl bg-[#141D2E] border border-[#23324D] mx-5 mb-3">
+        <View className={cn("flex-row items-center h-11 px-3.5 rounded-2xl mx-5 mb-3 border", isDark ? "bg-[#141D2E] border-[#23324D]" : "bg-white border-slate-200 shadow-sm")}>
           <Ionicons
             name="search-outline"
             size={18}
-            color="#64748B"
+            color={isDark ? "#64748B" : "#94A3B8"}
             style={{ marginRight: 8 }}
           />
           <TextInput
             placeholder="Search groups by name..."
-            placeholderTextColor="#64748B"
+            placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            className="flex-1 text-sm font-medium text-white py-0"
+            className={cn("flex-1 text-sm font-medium py-0", isDark ? "text-white" : "text-slate-900")}
           />
           {searchQuery ? (
             <Pressable
@@ -208,16 +208,18 @@ export default function GroupsScreen() {
           <Pressable
             onPress={() => setSelectedCategory("all")}
             className={cn(
-              "h-9 px-4 rounded-full items-center justify-center mr-2 active:scale-95",
+              "h-9 px-4 rounded-full items-center justify-center mr-2 active:scale-95 border",
               selectedCategory === "all"
-                ? "bg-emerald-500 shadow-sm"
-                : "bg-[#141D2E] border border-[#23324D]"
+                ? "bg-emerald-500 border-emerald-500 shadow-sm"
+                : isDark
+                ? "bg-[#141D2E] border-[#23324D]"
+                : "bg-white border-slate-200 shadow-sm"
             )}
           >
             <Text
               className={cn(
                 "text-xs font-bold",
-                selectedCategory === "all" ? "text-white" : "text-slate-300"
+                selectedCategory === "all" ? "text-white" : isDark ? "text-slate-300" : "text-slate-700"
               )}
             >
               All
@@ -233,22 +235,24 @@ export default function GroupsScreen() {
                 key={cat}
                 onPress={() => setSelectedCategory(cat)}
                 className={cn(
-                  "h-9 px-3.5 rounded-full flex-row items-center justify-center mr-2 active:scale-95",
+                  "h-9 px-3.5 rounded-full flex-row items-center justify-center mr-2 active:scale-95 border",
                   isSelected
-                    ? "bg-emerald-500 shadow-sm"
-                    : "bg-[#141D2E] border border-[#23324D]"
+                    ? "bg-emerald-500 border-emerald-500 shadow-sm"
+                    : isDark
+                    ? "bg-[#141D2E] border-[#23324D]"
+                    : "bg-white border-slate-200 shadow-sm"
                 )}
               >
                 <Ionicons
                   name={iconName}
                   size={14}
-                  color={isSelected ? "#FFFFFF" : "#64748B"}
+                  color={isSelected ? "#FFFFFF" : isDark ? "#64748B" : "#94A3B8"}
                   style={{ marginRight: 6 }}
                 />
                 <Text
                   className={cn(
                     "text-xs font-bold capitalize",
-                    isSelected ? "text-white" : "text-slate-300"
+                    isSelected ? "text-white" : isDark ? "text-slate-300" : "text-slate-700"
                   )}
                 >
                   {cat}
@@ -284,7 +288,12 @@ export default function GroupsScreen() {
               <Pressable
                 key={group.id}
                 onPress={() => router.push(`/group/${group.id}`)}
-                className="mx-5 mb-3 p-4 rounded-2xl bg-[#141D2E] border border-[#23324D] flex-row items-center justify-between active:scale-98 active:bg-[#1A263B]"
+                className={cn(
+                  "mx-5 mb-3 p-4 rounded-2xl flex-row items-center justify-between active:scale-98 border",
+                  isDark
+                    ? "bg-[#141D2E] border-[#23324D] active:bg-[#1A263B]"
+                    : "bg-white border-slate-200 active:bg-slate-50 shadow-sm"
+                )}
               >
                 <View className="flex-row items-center flex-1 mr-3">
                   {/* Category Squircle Icon */}
@@ -296,7 +305,7 @@ export default function GroupsScreen() {
                   <View className="flex-1">
                     <Text
                       numberOfLines={1}
-                      className="text-base font-bold text-white tracking-tight"
+                      className={cn("text-base font-bold tracking-tight", isDark ? "text-white" : "text-slate-900")}
                     >
                       {group.name}
                     </Text>
@@ -304,7 +313,7 @@ export default function GroupsScreen() {
                     {group.description ? (
                       <Text
                         numberOfLines={1}
-                        className="text-xs text-slate-400 mt-0.5"
+                        className={cn("text-xs mt-0.5", isDark ? "text-slate-400" : "text-slate-500")}
                       >
                         {group.description}
                       </Text>
@@ -315,16 +324,16 @@ export default function GroupsScreen() {
                       <Ionicons
                         name="people-outline"
                         size={13}
-                        color="#64748B"
+                        color={isDark ? "#64748B" : "#94A3B8"}
                         style={{ marginRight: 4 }}
                       />
-                      <Text className="text-xs text-slate-400">
+                      <Text className={cn("text-xs", isDark ? "text-slate-400" : "text-slate-500")}>
                         {group.membersCount || 1} {group.membersCount === 1 ? "member" : "members"}
                       </Text>
-                      <Text className="text-xs text-slate-600 mx-1.5">
+                      <Text className={cn("text-xs mx-1.5", isDark ? "text-slate-600" : "text-slate-300")}>
                         ·
                       </Text>
-                      <Text className="text-xs text-slate-400">
+                      <Text className={cn("text-xs", isDark ? "text-slate-400" : "text-slate-500")}>
                         {new Date(group.createdAt).toLocaleDateString(
                           undefined,
                           {
@@ -340,13 +349,13 @@ export default function GroupsScreen() {
                 <Ionicons
                   name="chevron-forward"
                   size={18}
-                  color="#64748B"
+                  color={isDark ? "#64748B" : "#94A3B8"}
                 />
               </Pressable>
             );
           })
         ) : (
-          <View className="mx-5 my-10 p-8 rounded-3xl bg-[#141D2E] border border-[#23324D] items-center">
+          <View className={cn("mx-5 my-10 p-8 rounded-3xl items-center border", isDark ? "bg-[#141D2E] border-[#23324D]" : "bg-white border-slate-200 shadow-sm")}>
             <View className="w-16 h-16 rounded-full bg-emerald-500/15 items-center justify-center mb-3">
               <Ionicons
                 name="people-outline"
@@ -354,10 +363,10 @@ export default function GroupsScreen() {
                 color="#10B981"
               />
             </View>
-            <Text className="text-base font-bold text-white mt-1">
+            <Text className={cn("text-base font-bold mt-1", isDark ? "text-white" : "text-slate-900")}>
               {searchQuery ? "No groups found" : "No groups yet"}
             </Text>
-            <Text className="text-xs text-slate-400 text-center mt-1 leading-5 max-w-[260px]">
+            <Text className={cn("text-xs text-center mt-1 leading-5 max-w-[260px]", isDark ? "text-slate-400" : "text-slate-500")}>
               {searchQuery
                 ? "Try a different search query or clear your category filter"
                 : "Create a group for your trip, house, or friends to split expenses effortlessly"}
@@ -394,7 +403,7 @@ export default function GroupsScreen() {
             onChangeText={setGroupDesc}
           />
 
-          <Text className="text-xs font-bold text-slate-400 tracking-wider mb-2 mt-1">
+          <Text className={cn("text-xs font-bold tracking-wider mb-2 mt-1", isDark ? "text-slate-400" : "text-slate-500")}>
             CATEGORY
           </Text>
 
@@ -410,19 +419,21 @@ export default function GroupsScreen() {
                     "flex-row items-center h-10 px-3.5 rounded-xl border active:scale-95",
                     isSelected
                       ? "bg-emerald-500/20 border-emerald-500"
-                      : "bg-[#141D2E] border-[#23324D]"
+                      : isDark
+                      ? "bg-[#141D2E] border-[#23324D]"
+                      : "bg-slate-50 border-slate-200"
                   )}
                 >
                   <Ionicons
                     name={iconName}
                     size={16}
-                    color={isSelected ? "#10B981" : "#64748B"}
+                    color={isSelected ? "#10B981" : isDark ? "#64748B" : "#94A3B8"}
                     style={{ marginRight: 6 }}
                   />
                   <Text
                     className={cn(
                       "text-xs font-bold capitalize",
-                      isSelected ? "text-emerald-400" : "text-slate-300"
+                      isSelected ? "text-emerald-500" : isDark ? "text-slate-300" : "text-slate-700"
                     )}
                   >
                     {cat}

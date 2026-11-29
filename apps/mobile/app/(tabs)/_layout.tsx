@@ -75,7 +75,18 @@ function TabIcon({
 export default function TabsLayout() {
   const { theme, isDark } = useWatermelonTheme();
   const insets = useSafeAreaInsets();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { isAuthenticated, isHydrated } = useAuthStore();
+
+  if (!isHydrated) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: isDark ? '#090D16' : '#F8FAFC',
+        }}
+      />
+    );
+  }
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/welcome" />;

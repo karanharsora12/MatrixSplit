@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Native folders (let EAS generate fresh in cloud)
+android/
+ios/
+
+# Build outputs
+dist/
+build/
+.expo/
+
+# Git
+.git/
