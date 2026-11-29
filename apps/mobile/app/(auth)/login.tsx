@@ -1,12 +1,16 @@
 import React, { useState, useRef } from "react";
-import { View, Text, Pressable, TextInput } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import {
+  View,
+  Text,
+  Pressable,
+  TextInput,
+  ActivityIndicator,
+} from "react-native";
 import { useRouter, Redirect } from "expo-router";
-import { AuthShell, AuthInput, Button } from "@/components";
+import { AuthShell, AuthInput } from "@/components";
 import { useWatermelonTheme } from "@/theme";
 import { apiClient, API_BASE_URL } from "../../src/services/api";
 import { useAuthStore } from "../../src/stores/authStore";
-import { cn } from "@/lib/utils";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,20 +33,18 @@ export default function LoginScreen() {
     return <Redirect href="/(tabs)" />;
   }
 
-  const isEmailValid = EMAIL_REGEX.test(email.trim());
-
   const handleLogin = async () => {
     setFormError("");
     const nextErrors: { email?: string; password?: string } = {};
 
     if (!email.trim()) {
-      nextErrors.email = "Enter your email address";
-    } else if (!isEmailValid) {
+      nextErrors.email = "Email is required";
+    } else if (!EMAIL_REGEX.test(email.trim())) {
       nextErrors.email = "Enter a valid email address";
     }
 
     if (!password) {
-      nextErrors.password = "Enter your password";
+      nextErrors.password = "Password is required";
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -65,12 +67,12 @@ export default function LoginScreen() {
       const serverMsg = err.response?.data?.message;
       const netMsg =
         err.message === "Network Error" || !err.response
-          ? `Cannot reach server at ${API_BASE_URL}. Check your internet connection or try again in a moment.`
+          ? `Cannot reach server at ${API_BASE_URL}.`
           : err.message;
       setFormError(
         Array.isArray(serverMsg)
           ? serverMsg[0]
-          : serverMsg || netMsg || "Sign in failed. Verify your credentials."
+          : serverMsg || netMsg || "Invalid email or password."
       );
     } finally {
       setLoading(false);
@@ -79,111 +81,101 @@ export default function LoginScreen() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to view your group balances, recent splits, and settlements."
-      activeTab="login"
+      title="Sign in"
+      subtitle="Enter your email and password to continue."
     >
-      <View
-        className={cn(
-          "rounded-3xl p-5 border mb-5",
-          isDark
-            ? "bg-[#141D2E] border-[#23324D]"
-            : "bg-white border-slate-200 shadow-sm"
-        )}
-      >
-        {formError ? (
-          <View
-            className={cn(
-              "flex-row items-start p-3.5 rounded-2xl border mb-4",
-              isDark
-                ? "bg-rose-500/10 border-rose-500/30"
-                : "bg-rose-50 border-rose-200"
-            )}
-          >
-            <Ionicons
-              name="alert-circle"
-              size={18}
-              color="#F43F5E"
-              style={{ marginRight: 8, marginTop: 1 }}
-            />
-            <Text className="text-xs font-medium text-rose-500 flex-1 leading-4">
-              {formError}
-            </Text>
-          </View>
-        ) : null}
-
-        <AuthInput
-          label="Email address"
-          placeholder="you@example.com"
-          value={email}
-          onChangeText={(val) => {
-            setEmail(val);
-            if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
+      {formError ? (
+        <View
+          style={{
+            backgroundColor: isDark ? "rgba(244,63,94,0.12)" : "#FFF1F2",
+            borderColor: isDark ? "rgba(244,63,94,0.3)" : "#FECDD3",
+            borderWidth: 1,
           }}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          leftIconName="mail-outline"
-          isValid={isEmailValid}
-          error={errors.email}
-        />
-
-        <AuthInput
-          label="Password"
-          placeholder="Enter your password"
-          value={password}
-          onChangeText={(val) => {
-            setPassword(val);
-            if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
-          }}
-          isPassword
-          returnKeyType="done"
-          onSubmitEditing={handleLogin}
-          leftIconName="lock-closed-outline"
-          error={errors.password}
-        />
-
-        <View className="flex-row justify-end mb-5 -mt-1">
-          <Pressable
-            onPress={() => router.push("/(auth)/forgot-password")}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            className="active:opacity-70"
-          >
-            <Text className="text-xs font-bold text-emerald-500">
-              Forgot password?
-            </Text>
-          </Pressable>
+          className="rounded-xl p-3 mb-4"
+        >
+          <Text className="text-xs font-medium text-rose-500 leading-4">
+            {formError}
+          </Text>
         </View>
+      ) : null}
 
-        <Button
-          label={loading ? "Signing in..." : "Sign in"}
-          size="lg"
-          variant="primary"
-          fullWidth
-          loading={loading}
-          onPress={handleLogin}
-        />
+      <AuthInput
+        label="Email"
+        placeholder="you@example.com"
+        value={email}
+        onChangeText={(val) => {
+          setEmail(val);
+          if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
+        }}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        leftIconName="mail-outline"
+        error={errors.email}
+      />
+
+      <AuthInput
+        label="Password"
+        placeholder="••••••••"
+        value={password}
+        onChangeText={(val) => {
+          setPassword(val);
+          if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+        }}
+        isPassword
+        returnKeyType="done"
+        onSubmitEditing={handleLogin}
+        leftIconName="lock-closed-outline"
+        error={errors.password}
+      />
+
+      <View className="flex-row justify-end mb-6 -mt-1">
+        <Pressable
+          onPress={() => router.push("/(auth)/forgot-password")}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          className="active:opacity-70"
+        >
+          <Text className="text-xs font-semibold text-emerald-500">
+            Forgot password?
+          </Text>
+        </Pressable>
       </View>
 
-      {/* Bottom Helper */}
-      <View className="flex-row items-center justify-center py-2">
+      <Pressable
+        onPress={handleLogin}
+        disabled={loading}
+        style={({ pressed }) => ({
+          backgroundColor: pressed ? "#059669" : "#10B981",
+          opacity: loading ? 0.7 : 1,
+          transform: [{ scale: pressed && !loading ? 0.99 : 1 }],
+        })}
+        className="h-13 rounded-xl items-center justify-center py-3.5"
+      >
+        {loading ? (
+          <ActivityIndicator color="#FFFFFF" size="small" />
+        ) : (
+          <Text style={{ color: "#FFFFFF" }} className="text-base font-semibold">
+            Sign in
+          </Text>
+        )}
+      </Pressable>
+
+      <View className="flex-row items-center justify-center mt-6">
         <Text
-          className={cn(
-            "text-sm",
-            isDark ? "text-slate-400" : "text-slate-600"
-          )}
+          style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+          className="text-sm"
         >
-          New to MatrixSplit?{" "}
+          Don't have an account?{" "}
         </Text>
         <Pressable
           onPress={() => router.replace("/(auth)/signup")}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           className="active:opacity-70"
         >
-          <Text className="text-sm font-bold text-emerald-500">
-            Create an account
+          <Text className="text-sm font-semibold text-emerald-500">
+            Sign up
           </Text>
         </Pressable>
       </View>

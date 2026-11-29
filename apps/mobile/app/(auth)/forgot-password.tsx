@@ -1,11 +1,9 @@
 import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Text, Pressable, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
-import { AuthShell, AuthInput, Button, dialog } from "@/components";
+import { AuthShell, AuthInput, dialog } from "@/components";
 import { useWatermelonTheme } from "@/theme";
 import { apiClient } from "../../src/services/api";
-import { cn } from "@/lib/utils";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,12 +20,10 @@ export default function ForgotPasswordScreen() {
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const isEmailValid = EMAIL_REGEX.test(email.trim());
-
   const handleRequestOtp = async () => {
     setFormError("");
-    if (!email.trim() || !isEmailValid) {
-      setFormError("Enter the registered email address for your account.");
+    if (!email.trim() || !EMAIL_REGEX.test(email.trim())) {
+      setFormError("Enter a valid registered email address.");
       return;
     }
 
@@ -61,7 +57,7 @@ export default function ForgotPasswordScreen() {
       return;
     }
     if (!newPassword || newPassword.length < 8) {
-      setFormError("New password must be at least 8 characters.");
+      setFormError("Password must be at least 8 characters.");
       return;
     }
 
@@ -87,42 +83,13 @@ export default function ForgotPasswordScreen() {
     }
   };
 
-  const stepProgress = (
-    <View className="flex-row items-center">
-      <View
-        className={cn(
-          "h-1.5 rounded-full mr-2",
-          step === "request_otp" ? "w-8 bg-emerald-500" : "w-3 bg-emerald-500/40"
-        )}
-      />
-      <View
-        className={cn(
-          "h-1.5 rounded-full mr-2.5",
-          step === "reset_password"
-            ? "w-8 bg-emerald-500"
-            : isDark
-            ? "w-3 bg-[#23324D]"
-            : "w-3 bg-slate-200"
-        )}
-      />
-      <Text
-        className={cn(
-          "text-xs font-semibold",
-          isDark ? "text-slate-400" : "text-slate-500"
-        )}
-      >
-        Step {step === "request_otp" ? "1" : "2"} of 2
-      </Text>
-    </View>
-  );
-
   return (
     <AuthShell
       title="Reset password"
       subtitle={
         step === "request_otp"
-          ? "Enter your account email and we will send a 6-digit verification code."
-          : `Enter the 6-digit code sent to ${email.trim()} and choose a new password.`
+          ? "Enter your email to receive a 6-digit verification code."
+          : `Enter the code sent to ${email.trim()} and your new password.`
       }
       onBack={() => {
         if (step === "reset_password") {
@@ -134,120 +101,116 @@ export default function ForgotPasswordScreen() {
           router.replace("/(auth)/login");
         }
       }}
-      headerAccessory={stepProgress}
     >
-      <View
-        className={cn(
-          "rounded-3xl p-5 border mb-5",
-          isDark
-            ? "bg-[#141D2E] border-[#23324D]"
-            : "bg-white border-slate-200 shadow-sm"
-        )}
-      >
-        {formError ? (
-          <View
-            className={cn(
-              "flex-row items-start p-3.5 rounded-2xl border mb-4",
-              isDark
-                ? "bg-rose-500/10 border-rose-500/30"
-                : "bg-rose-50 border-rose-200"
-            )}
+      {formError ? (
+        <View
+          style={{
+            backgroundColor: isDark ? "rgba(244,63,94,0.12)" : "#FFF1F2",
+            borderColor: isDark ? "rgba(244,63,94,0.3)" : "#FECDD3",
+            borderWidth: 1,
+          }}
+          className="rounded-xl p-3 mb-4"
+        >
+          <Text className="text-xs font-medium text-rose-500 leading-4">
+            {formError}
+          </Text>
+        </View>
+      ) : null}
+
+      {step === "request_otp" ? (
+        <>
+          <AuthInput
+            label="Email"
+            placeholder="you@example.com"
+            value={email}
+            onChangeText={(val) => {
+              setEmail(val);
+              if (formError) setFormError("");
+            }}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            leftIconName="mail-outline"
+          />
+
+          <Pressable
+            onPress={handleRequestOtp}
+            disabled={loading}
+            style={({ pressed }) => ({
+              backgroundColor: pressed ? "#059669" : "#10B981",
+              opacity: loading ? 0.7 : 1,
+            })}
+            className="h-13 rounded-xl items-center justify-center py-3.5 mt-2"
           >
-            <Ionicons
-              name="alert-circle"
-              size={18}
-              color="#F43F5E"
-              style={{ marginRight: 8, marginTop: 1 }}
-            />
-            <Text className="text-xs font-medium text-rose-500 flex-1 leading-4">
-              {formError}
-            </Text>
-          </View>
-        ) : null}
-
-        {step === "request_otp" ? (
-          <>
-            <AuthInput
-              label="Email address"
-              placeholder="you@example.com"
-              value={email}
-              onChangeText={(val) => {
-                setEmail(val);
-                if (formError) setFormError("");
-              }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              leftIconName="mail-outline"
-              isValid={isEmailValid}
-            />
-
-            <Button
-              label={loading ? "Sending code..." : "Send verification code"}
-              size="lg"
-              variant="primary"
-              fullWidth
-              loading={loading}
-              onPress={handleRequestOtp}
-            />
-          </>
-        ) : (
-          <>
-            <AuthInput
-              label="Verification code"
-              hint="6 digits"
-              placeholder="123456"
-              value={otp}
-              onChangeText={(val) => {
-                setOtp(val);
-                if (formError) setFormError("");
-              }}
-              keyboardType="number-pad"
-              maxLength={6}
-              leftIconName="shield-outline"
-              isValid={otp.trim().length === 6}
-            />
-
-            <AuthInput
-              label="New password"
-              hint="Min 8 characters"
-              placeholder="Enter new password"
-              value={newPassword}
-              onChangeText={(val) => {
-                setNewPassword(val);
-                if (formError) setFormError("");
-              }}
-              isPassword
-              leftIconName="lock-closed-outline"
-            />
-
-            <Button
-              label={loading ? "Saving password..." : "Save new password"}
-              size="lg"
-              variant="primary"
-              fullWidth
-              loading={loading}
-              onPress={handleResetPassword}
-            />
-
-            <Pressable
-              onPress={handleRequestOtp}
-              className="mt-4 py-1 items-center active:opacity-70"
-            >
-              <Text className="text-xs font-bold text-emerald-500">
-                Didn't receive a code? Resend OTP
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <Text style={{ color: "#FFFFFF" }} className="text-base font-semibold">
+                Send code
               </Text>
-            </Pressable>
-          </>
-        )}
-      </View>
+            )}
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <AuthInput
+            label="6-digit code"
+            placeholder="123456"
+            value={otp}
+            onChangeText={(val) => {
+              setOtp(val);
+              if (formError) setFormError("");
+            }}
+            keyboardType="number-pad"
+            maxLength={6}
+            leftIconName="shield-outline"
+          />
 
-      <View className="flex-row items-center justify-center py-2">
+          <AuthInput
+            label="New password"
+            placeholder="Min 8 characters"
+            value={newPassword}
+            onChangeText={(val) => {
+              setNewPassword(val);
+              if (formError) setFormError("");
+            }}
+            isPassword
+            leftIconName="lock-closed-outline"
+          />
+
+          <Pressable
+            onPress={handleResetPassword}
+            disabled={loading}
+            style={({ pressed }) => ({
+              backgroundColor: pressed ? "#059669" : "#10B981",
+              opacity: loading ? 0.7 : 1,
+            })}
+            className="h-13 rounded-xl items-center justify-center py-3.5 mt-2"
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <Text style={{ color: "#FFFFFF" }} className="text-base font-semibold">
+                Save password
+              </Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={handleRequestOtp}
+            className="mt-4 py-1 items-center active:opacity-70"
+          >
+            <Text className="text-xs font-semibold text-emerald-500">
+              Resend code
+            </Text>
+          </Pressable>
+        </>
+      )}
+
+      <View className="flex-row items-center justify-center mt-6">
         <Text
-          className={cn(
-            "text-sm",
-            isDark ? "text-slate-400" : "text-slate-600"
-          )}
+          style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+          className="text-sm"
         >
           Remembered your password?{" "}
         </Text>
@@ -256,7 +219,9 @@ export default function ForgotPasswordScreen() {
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           className="active:opacity-70"
         >
-          <Text className="text-sm font-bold text-emerald-500">Sign in</Text>
+          <Text className="text-sm font-semibold text-emerald-500">
+            Sign in
+          </Text>
         </Pressable>
       </View>
     </AuthShell>

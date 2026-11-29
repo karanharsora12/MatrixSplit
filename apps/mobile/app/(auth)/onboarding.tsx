@@ -3,36 +3,30 @@ import { View, Text, Pressable, Image } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Button } from "@/components";
 import { useWatermelonTheme } from "@/theme";
-import { cn } from "@/lib/utils";
 
 const slides: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle: string;
-  label: string;
 }[] = [
   {
     icon: "receipt-outline",
-    title: "Track every shared expense",
+    title: "Track shared expenses",
     subtitle:
-      "Keep group trips, flatmates, dinners, and couples aligned with real-time shared expense ledgers.",
-    label: "Shared ledgers",
+      "Keep trips, flatmates, and dinners organized in real-time shared ledgers.",
   },
   {
     icon: "git-network-outline",
-    title: "Smart debt simplification",
+    title: "Simplify group debts",
     subtitle:
-      "MatrixSplit runs min-cash-flow graph optimization to cut complex group debts down to the fewest transfers.",
-    label: "Debt optimization",
+      "Smart optimization cuts complex multi-person debts down to minimal transfers.",
   },
   {
     icon: "flash-outline",
-    title: "Instant settlements",
+    title: "Settle up instantly",
     subtitle:
-      "Record repayments via UPI, bank transfer, or cash with instant balance updates for every member.",
-    label: "Multi-rail payouts",
+      "Record repayments via UPI, bank transfer, or cash with live balance updates.",
   },
 ];
 
@@ -54,122 +48,106 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView
       edges={["top", "bottom", "left", "right"]}
-      className={cn(
-        "flex-1 justify-between px-6 py-4",
-        isDark ? "bg-[#090D16]" : "bg-[#F8FAFC]"
-      )}
+      style={{
+        flex: 1,
+        backgroundColor: isDark ? "#090D16" : "#FFFFFF",
+      }}
     >
-      {/* Top Bar */}
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center">
-          <Image
-            source={require("../../assets/images/icon.png")}
-            className="w-8 h-8 rounded-lg mr-2.5"
-            resizeMode="cover"
-          />
-          <Text
-            className={cn(
-              "text-base font-extrabold tracking-tight",
-              isDark ? "text-white" : "text-slate-900"
-            )}
-          >
-            MatrixSplit
-          </Text>
-        </View>
-
-        <Pressable
-          onPress={() => router.replace("/(auth)/welcome")}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          className="active:opacity-60"
-        >
-          <Text
-            className={cn(
-              "text-sm font-semibold",
-              isDark ? "text-slate-400" : "text-slate-500"
-            )}
-          >
-            Skip
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* Center Feature Card */}
-      <View className="items-center px-2">
-        <View
-          className={cn(
-            "w-28 h-28 rounded-full items-center justify-center mb-6 border",
-            isDark
-              ? "bg-emerald-500/15 border-emerald-500/30"
-              : "bg-emerald-50 border-emerald-200"
-          )}
-        >
-          <Ionicons name={slide.icon} size={48} color="#10B981" />
-        </View>
-
-        <View
-          className={cn(
-            "px-3.5 py-1.5 rounded-full border mb-4",
-            isDark
-              ? "bg-[#141D2E] border-[#23324D]"
-              : "bg-white border-slate-200 shadow-sm"
-          )}
-        >
-          <Text className="text-xs font-bold text-emerald-500">
-            {slide.label}
-          </Text>
-        </View>
-
-        <Text
-          className={cn(
-            "text-3xl font-extrabold text-center tracking-tight leading-9 mb-3",
-            isDark ? "text-white" : "text-slate-900"
-          )}
-        >
-          {slide.title}
-        </Text>
-
-        <Text
-          className={cn(
-            "text-sm text-center leading-6 max-w-[320px]",
-            isDark ? "text-slate-400" : "text-slate-600"
-          )}
-        >
-          {slide.subtitle}
-        </Text>
-      </View>
-
-      {/* Bottom Controls */}
-      <View className="pb-2">
-        {/* Interactive Pagination Dots */}
-        <View className="flex-row items-center justify-center mb-6">
-          {slides.map((_, idx) => (
-            <Pressable
-              key={idx}
-              onPress={() => setCurrentSlide(idx)}
-              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-              className="mx-1"
+      <View className="flex-1 justify-between px-6 py-4">
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center">
+            <Image
+              source={require("../../assets/images/icon.png")}
+              className="w-8 h-8 rounded-lg mr-2.5"
+              resizeMode="cover"
+            />
+            <Text
+              style={{ color: isDark ? "#F8FAFC" : "#0F172A" }}
+              className="text-base font-bold tracking-tight"
             >
-              <View
-                className={cn(
-                  "h-2 rounded-full",
-                  idx === currentSlide
-                    ? "w-7 bg-emerald-500"
-                    : isDark
-                    ? "w-2 bg-[#23324D]"
-                    : "w-2 bg-slate-300"
-                )}
-              />
-            </Pressable>
-          ))}
+              MatrixSplit
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={() => router.replace("/(auth)/welcome")}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            className="active:opacity-60"
+          >
+            <Text
+              style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+              className="text-sm font-medium"
+            >
+              Skip
+            </Text>
+          </Pressable>
         </View>
 
-        <Button
-          label={currentSlide === slides.length - 1 ? "Get started" : "Next"}
-          size="lg"
-          variant="primary"
-          fullWidth
-          onPress={handleNext}
-        />
+        <View className="items-center px-3">
+          <View
+            style={{
+              backgroundColor: isDark
+                ? "rgba(16,185,129,0.12)"
+                : "#ECFDF5",
+            }}
+            className="w-20 h-20 rounded-full items-center justify-center mb-6"
+          >
+            <Ionicons name={slide.icon} size={36} color="#10B981" />
+          </View>
+
+          <Text
+            style={{ color: isDark ? "#F8FAFC" : "#0F172A" }}
+            className="text-2xl font-bold text-center tracking-tight mb-2.5"
+          >
+            {slide.title}
+          </Text>
+
+          <Text
+            style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+            className="text-sm text-center leading-6 max-w-[300px]"
+          >
+            {slide.subtitle}
+          </Text>
+        </View>
+
+        <View className="pb-2">
+          <View className="flex-row items-center justify-center mb-6">
+            {slides.map((_, idx) => (
+              <Pressable
+                key={idx}
+                onPress={() => setCurrentSlide(idx)}
+                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                className="mx-1"
+              >
+                <View
+                  style={{
+                    backgroundColor:
+                      idx === currentSlide
+                        ? "#10B981"
+                        : isDark
+                        ? "#1F2937"
+                        : "#E2E8F0",
+                    width: idx === currentSlide ? 24 : 8,
+                  }}
+                  className="h-2 rounded-full"
+                />
+              </Pressable>
+            ))}
+          </View>
+
+          <Pressable
+            onPress={handleNext}
+            style={({ pressed }) => ({
+              backgroundColor: pressed ? "#059669" : "#10B981",
+              transform: [{ scale: pressed ? 0.99 : 1 }],
+            })}
+            className="h-13 rounded-xl items-center justify-center py-3.5"
+          >
+            <Text style={{ color: "#FFFFFF" }} className="text-base font-semibold">
+              {currentSlide === slides.length - 1 ? "Get started" : "Next"}
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );

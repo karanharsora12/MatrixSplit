@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import { View, Text, Pressable, TextInput } from "react-native";
+import { View, Text, Pressable, TextInput, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { AuthShell, Button, dialog } from "@/components";
+import { AuthShell, dialog } from "@/components";
 import { useWatermelonTheme } from "@/theme";
-import { cn } from "@/lib/utils";
 
 export default function OtpVerificationScreen() {
   const router = useRouter();
@@ -26,15 +25,13 @@ export default function OtpVerificationScreen() {
   const handleChange = (text: string, index: number) => {
     const cleaned = text.replace(/[^0-9]/g, "");
     if (cleaned.length > 1) {
-      // Support pasting full 6-digit code
       const digits = cleaned.slice(0, 6).split("");
       const next = ["", "", "", "", "", ""];
       digits.forEach((d, i) => {
         next[i] = d;
       });
       setOtp(next);
-      const target = Math.min(digits.length, 5);
-      inputsRef.current[target]?.focus();
+      inputsRef.current[Math.min(digits.length, 5)]?.focus();
       return;
     }
 
@@ -85,83 +82,86 @@ export default function OtpVerificationScreen() {
   return (
     <AuthShell
       title="Verify code"
-      subtitle={`Enter the 6-digit verification code sent to ${
-        params.email || "your email"
-      }.`}
+      subtitle={`Enter the 6-digit code sent to ${params.email || "your email"}.`}
     >
-      <View
-        className={cn(
-          "rounded-3xl p-5 border mb-5",
-          isDark
-            ? "bg-[#141D2E] border-[#23324D]"
-            : "bg-white border-slate-200 shadow-sm"
-        )}
+      <View className="flex-row justify-between mb-6 mt-2">
+        {otp.map((digit, idx) => {
+          const isFocused = focusedIdx === idx;
+          return (
+            <TextInput
+              key={idx}
+              ref={(ref) => (inputsRef.current[idx] = ref)}
+              keyboardType="number-pad"
+              maxLength={6}
+              value={digit}
+              onFocus={() => setFocusedIdx(idx)}
+              onChangeText={(val) => handleChange(val, idx)}
+              onKeyPress={(e) => handleKeyPress(e, idx)}
+              autoFocus={idx === 0}
+              style={{
+                backgroundColor: isDark ? "#111827" : "#FFFFFF",
+                borderColor: isFocused
+                  ? "#10B981"
+                  : digit
+                  ? "#10B981"
+                  : isDark
+                  ? "#1F2937"
+                  : "#E2E8F0",
+                borderWidth: isFocused ? 1.5 : 1,
+                color: isDark ? "#F8FAFC" : "#0F172A",
+              }}
+              className="w-12 h-13 rounded-xl text-center text-lg font-bold font-mono"
+            />
+          );
+        })}
+      </View>
+
+      <Pressable
+        onPress={handleVerify}
+        disabled={loading || !isComplete}
+        style={({ pressed }) => ({
+          backgroundColor: !isComplete
+            ? isDark
+              ? "#1F2937"
+              : "#CBD5E1"
+            : pressed
+            ? "#059669"
+            : "#10B981",
+          opacity: loading ? 0.7 : 1,
+        })}
+        className="h-13 rounded-xl items-center justify-center py-3.5"
       >
-        <View className="flex-row justify-between mb-6">
-          {otp.map((digit, idx) => {
-            const isFocused = focusedIdx === idx;
-            return (
-              <TextInput
-                key={idx}
-                ref={(ref) => (inputsRef.current[idx] = ref)}
-                keyboardType="number-pad"
-                maxLength={6}
-                value={digit}
-                onFocus={() => setFocusedIdx(idx)}
-                onChangeText={(val) => handleChange(val, idx)}
-                onKeyPress={(e) => handleKeyPress(e, idx)}
-                autoFocus={idx === 0}
-                className={cn(
-                  "w-12 h-14 rounded-2xl border-[1.5px] text-center text-xl font-extrabold font-mono",
-                  isDark ? "bg-[#0B111E] text-white" : "bg-slate-50 text-slate-900",
-                  isFocused
-                    ? "border-emerald-500"
-                    : digit
-                    ? "border-emerald-500/60"
-                    : isDark
-                    ? "border-[#23324D]"
-                    : "border-slate-200"
-                )}
-              />
-            );
-          })}
-        </View>
+        {loading ? (
+          <ActivityIndicator color="#FFFFFF" size="small" />
+        ) : (
+          <Text style={{ color: "#FFFFFF" }} className="text-base font-semibold">
+            Verify
+          </Text>
+        )}
+      </Pressable>
 
-        <Button
-          label={loading ? "Verifying..." : "Verify & continue"}
-          size="lg"
-          variant="primary"
-          fullWidth
-          disabled={!isComplete}
-          loading={loading}
-          onPress={handleVerify}
-        />
-
-        <View className="items-center mt-5">
-          {timer > 0 ? (
-            <Text
-              className={cn(
-                "text-xs",
-                isDark ? "text-slate-400" : "text-slate-500"
-              )}
-            >
-              Resend code in{" "}
-              <Text className="text-emerald-500 font-bold font-mono">
-                {timer}s
-              </Text>
+      <View className="items-center mt-6">
+        {timer > 0 ? (
+          <Text
+            style={{ color: isDark ? "#94A3B8" : "#64748B" }}
+            className="text-xs"
+          >
+            Resend code in{" "}
+            <Text className="text-emerald-500 font-semibold font-mono">
+              {timer}s
             </Text>
-          ) : (
-            <Pressable
-              onPress={handleResend}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="active:opacity-70"
-            >
-              <Text className="text-xs font-bold text-emerald-500">
-                Resend verification code
-              </Text>
-            </Pressable>
-          )}
-        </View>
+          </Text>
+        ) : (
+          <Pressable
+            onPress={handleResend}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            className="active:opacity-70"
+          >
+            <Text className="text-xs font-semibold text-emerald-500">
+              Resend code
+            </Text>
+          </Pressable>
+        )}
       </View>
     </AuthShell>
   );
