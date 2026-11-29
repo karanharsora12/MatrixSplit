@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, Image } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, Redirect } from "expo-router";
@@ -39,14 +39,11 @@ export default function WelcomeScreen() {
               },
             ]}
           >
-            <View
-              style={[
-                styles.logoIconCircle,
-                { backgroundColor: theme.primary },
-              ]}
-            >
-              <Ionicons name="flash" size={20} color="#FFFFFF" />
-            </View>
+            <Image
+              source={require("../../assets/images/icon.png")}
+              style={[styles.logoIconCircle, { borderRadius: 10 }]}
+              resizeMode="cover"
+            />
             <Text style={[styles.brandTitle, { color: theme.text }]}>
               MatrixSplit
             </Text>
