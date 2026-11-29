@@ -105,12 +105,18 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
         {
           text: options.cancelText || 'Cancel',
           style: 'cancel',
-          onPress: () => resolve(false),
+          onPress: () => {
+            set({ isOpen: false, activeResolver: null });
+            resolve(false);
+          },
         },
         {
           text: options.confirmText || 'Confirm',
           style: options.destructive ? 'destructive' : 'default',
-          onPress: () => resolve(true),
+          onPress: () => {
+            set({ isOpen: false, activeResolver: null });
+            resolve(true);
+          },
         },
       ];
 
