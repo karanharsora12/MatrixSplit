@@ -134,14 +134,17 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
   },
 
   hide: () => {
-    const resolver = get().activeResolver;
-    if (resolver) {
-      resolver(false);
+    const pendingResolver = get().activeResolver;
+    set({ isOpen: false });
+    if (pendingResolver) {
+      // Defer fallback false resolution so synchronous Action/Cancel onPress handlers can settle first
+      setTimeout(() => {
+        if (get().activeResolver === pendingResolver) {
+          pendingResolver(false);
+          set({ activeResolver: null });
+        }
+      }, 0);
     }
-    set({
-      isOpen: false,
-      activeResolver: null,
-    });
   },
 }));
 
