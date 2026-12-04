@@ -7,14 +7,8 @@
     "icon": "./assets/images/icon.png",
     "scheme": "matrixsplit",
     "userInterfaceStyle": "automatic",
-    "platforms": [
-      "ios",
-      "android",
-      "web"
-    ],
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "platforms": ["ios", "android", "web"],
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/7f6b7593-d76e-4ea6-a8d2-fdae03e2637a",
       "fallbackToCacheTimeout": 0
@@ -40,10 +34,7 @@
       "bundler": "metro",
       "favicon": "./assets/images/favicon.png"
     },
-    "plugins": [
-      "expo-router",
-      "expo-updates"
-    ],
+    "plugins": ["expo-router", "expo-updates"],
     "extra": {
       "router": {
         "origin": false
