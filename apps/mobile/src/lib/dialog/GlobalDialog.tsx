@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AlertDialog,
@@ -49,34 +49,47 @@ const iconConfigMap: Record<
     color: '#3B82F6',
     bgClass: 'bg-blue-500/15 border-blue-500/30',
   },
+  update: {
+    name: 'cloud-download-outline',
+    color: '#10B981',
+    bgClass: 'bg-emerald-500/15 border-emerald-500/30',
+  },
 };
 
 export function GlobalDialog() {
   const { isOpen, options, hide } = useDialogStore();
   const { isDark } = useWatermelonTheme();
+  const [busyIdx, setBusyIdx] = useState<number | null>(null);
 
   if (!isOpen) return null;
 
   const type = options.type || 'info';
   const iconConfig = iconConfigMap[type] || iconConfigMap.info;
   const buttons = options.buttons || [{ text: 'OK' }];
+  const dismissable = options.dismissable !== false;
 
-  const handleButtonPress = async (btn: DialogButton) => {
-    if (btn.onPress) {
-      try {
+  const handleButtonPress = async (btn: DialogButton, idx: number) => {
+    if (busyIdx !== null) return;
+    setBusyIdx(idx);
+    try {
+      if (btn.onPress) {
         await btn.onPress();
-      } catch (err) {
-        console.error('[GlobalDialog] Error in button callback:', err);
       }
+    } catch (err) {
+      console.error('[GlobalDialog] Error in button callback:', err);
+    } finally {
+      setBusyIdx(null);
+      hide();
     }
-    hide();
   };
 
   return (
     <AlertDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) hide();
+        if (!open && dismissable && busyIdx === null) {
+          hide();
+        }
       }}
     >
       <AlertDialogContent
@@ -87,10 +100,10 @@ export function GlobalDialog() {
             : 'bg-white border-slate-200 shadow-slate-900/10'
         )}
       >
-        {/* Visual Alert Icon Badge */}
+        {/* Status Icon Badge */}
         <View
           className={cn(
-            'w-14 h-14 rounded-2xl border items-center justify-center mb-3',
+            'w-14 h-14 rounded-2xl border items-center justify-center mb-3.5',
             iconConfig.bgClass
           )}
         >
@@ -104,40 +117,57 @@ export function GlobalDialog() {
         <AlertDialogHeader className="items-center w-full">
           <AlertDialogTitle
             className={cn(
-              'text-lg font-extrabold text-center tracking-tight mb-1',
+              'text-lg font-extrabold text-center tracking-tight mb-1.5',
               isDark ? 'text-white' : 'text-slate-900'
             )}
           >
             {options.title}
           </AlertDialogTitle>
           {options.description ? (
-            <AlertDialogDescription className="text-xs text-slate-400 text-center leading-5 px-1">
+            <AlertDialogDescription
+              className={cn(
+                'text-[13px] text-center leading-5 px-1',
+                isDark ? 'text-slate-400' : 'text-slate-600'
+              )}
+            >
               {options.description}
             </AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="w-full mt-4">
+        <AlertDialogFooter className="w-full mt-5">
           {buttons.length === 1 ? (
             <AlertDialogAction
-              onPress={() => handleButtonPress(buttons[0])}
-              className="w-full h-11 rounded-2xl bg-emerald-500 items-center justify-center active:scale-[0.98] shadow-sm border-0"
+              onPress={() => handleButtonPress(buttons[0], 0)}
+              disabled={busyIdx !== null}
+              className={cn(
+                'w-full h-11 rounded-2xl items-center justify-center active:scale-[0.98] shadow-sm',
+                buttons[0].style === 'destructive'
+                  ? 'bg-rose-500'
+                  : 'bg-emerald-500'
+              )}
             >
-              <Text className="text-xs font-bold text-white">
-                {buttons[0].text}
-              </Text>
+              {busyIdx === 0 ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text className="text-xs font-bold text-white">
+                  {buttons[0].text}
+                </Text>
+              )}
             </AlertDialogAction>
           ) : buttons.length === 2 ? (
             <View className="flex-row gap-2.5 w-full">
               {buttons.map((btn, idx) => {
                 const isDestructive = btn.style === 'destructive';
-                const isCancel = btn.style === 'cancel' || (!isDestructive && idx === 0);
+                const isCancel =
+                  btn.style === 'cancel' || (!isDestructive && idx === 0);
 
                 if (isCancel) {
                   return (
                     <AlertDialogCancel
-                      key={btn.text}
-                      onPress={() => handleButtonPress(btn)}
+                      key={`${idx}-${btn.text}`}
+                      onPress={() => handleButtonPress(btn, idx)}
+                      disabled={busyIdx !== null}
                       className={cn(
                         'flex-1 h-11 rounded-2xl items-center justify-center active:scale-[0.98] border',
                         isDark
@@ -159,51 +189,68 @@ export function GlobalDialog() {
 
                 return (
                   <AlertDialogAction
-                    key={btn.text}
-                    onPress={() => handleButtonPress(btn)}
+                    key={`${idx}-${btn.text}`}
+                    onPress={() => handleButtonPress(btn, idx)}
+                    disabled={busyIdx !== null}
                     className={cn(
-                      'flex-1 h-11 rounded-2xl items-center justify-center active:scale-[0.98] shadow-sm border-0',
+                      'flex-1 h-11 rounded-2xl items-center justify-center active:scale-[0.98] shadow-sm',
                       isDestructive ? 'bg-rose-500' : 'bg-emerald-500'
                     )}
                   >
-                    <Text className="text-xs font-bold text-white">
-                      {btn.text}
-                    </Text>
+                    {busyIdx === idx ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text className="text-xs font-bold text-white">
+                        {btn.text}
+                      </Text>
+                    )}
                   </AlertDialogAction>
                 );
               })}
             </View>
           ) : (
             <View className="w-full gap-2">
-              {buttons.map((btn) => (
-                <AlertDialogAction
-                  key={btn.text}
-                  onPress={() => handleButtonPress(btn)}
-                  className={cn(
-                    'w-full h-11 rounded-2xl items-center justify-center active:scale-[0.98]',
-                    btn.style === 'destructive'
-                      ? 'bg-rose-500'
-                      : btn.style === 'cancel'
-                      ? isDark
-                        ? 'bg-[#090D16] border border-[#23324D]'
-                        : 'bg-slate-100 border border-slate-200'
-                      : 'bg-emerald-500'
-                  )}
-                >
-                  <Text
+              {buttons.map((btn, idx) => {
+                const isDestructive = btn.style === 'destructive';
+                const isCancel = btn.style === 'cancel';
+                return (
+                  <AlertDialogAction
+                    key={`${idx}-${btn.text}`}
+                    onPress={() => handleButtonPress(btn, idx)}
+                    disabled={busyIdx !== null}
                     className={cn(
-                      'text-xs font-bold',
-                      btn.style === 'destructive' || btn.style !== 'cancel'
-                        ? 'text-white'
-                        : isDark
-                        ? 'text-slate-300'
-                        : 'text-slate-700'
+                      'w-full h-11 rounded-2xl items-center justify-center active:scale-[0.98]',
+                      isDestructive
+                        ? 'bg-rose-500'
+                        : isCancel
+                        ? isDark
+                          ? 'bg-[#090D16] border border-[#23324D]'
+                          : 'bg-slate-100 border border-slate-200'
+                        : 'bg-emerald-500'
                     )}
                   >
-                    {btn.text}
-                  </Text>
-                </AlertDialogAction>
-              ))}
+                    {busyIdx === idx ? (
+                      <ActivityIndicator
+                        color={isCancel && !isDark ? '#334155' : '#FFFFFF'}
+                        size="small"
+                      />
+                    ) : (
+                      <Text
+                        className={cn(
+                          'text-xs font-bold',
+                          isCancel
+                            ? isDark
+                              ? 'text-slate-300'
+                              : 'text-slate-700'
+                            : 'text-white'
+                        )}
+                      >
+                        {btn.text}
+                      </Text>
+                    )}
+                  </AlertDialogAction>
+                );
+              })}
             </View>
           )}
         </AlertDialogFooter>

@@ -1,4 +1,4 @@
-export type DialogType = 'success' | 'error' | 'warning' | 'info' | 'confirm';
+export type DialogType = 'success' | 'error' | 'warning' | 'info' | 'confirm' | 'update';
 
 export type DialogButtonStyle = 'default' | 'cancel' | 'destructive';
 
@@ -23,4 +23,3 @@ export interface ConfirmDialogOptions {
   cancelText?: string;
   destructive?: boolean;
 }
-

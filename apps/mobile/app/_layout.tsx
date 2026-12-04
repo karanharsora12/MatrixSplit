@@ -7,6 +7,7 @@ import { WatermelonThemeProvider } from '@/theme';
 import { useThemeStore } from '../src/stores/themeStore';
 import { useAuthStore } from '../src/stores/authStore';
 import { initSocket } from '../src/services/socket';
+import { checkForAppUpdate } from '../src/services/appUpdate';
 import { StatusBar } from 'expo-status-bar';
 import { PortalHost } from '@rn-primitives/portal';
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind';
@@ -38,6 +39,13 @@ export default function RootLayout() {
       initSocket(queryClient);
     }
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      checkForAppUpdate({ silent: true });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <SafeAreaProvider>

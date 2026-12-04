@@ -15,6 +15,10 @@ import { useWatermelonTheme } from "@/theme";
 import { useAuthStore } from "../../src/stores/authStore";
 import { useThemeStore } from "../../src/stores/themeStore";
 import { apiClient } from "../../src/services/api";
+import {
+  checkForAppUpdate,
+  CURRENT_APP_VERSION,
+} from "../../src/services/appUpdate";
 import { CurrencyCode } from "@matrixsplit/shared";
 import { cn } from "@/lib/utils";
 import { dialog } from "@/components";
@@ -38,6 +42,7 @@ export default function SettingsScreen() {
     user?.defaultCurrency || "INR",
   );
   const [updating, setUpdating] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   const [pushEnabled, setPushEnabled] = useState(true);
   const [emailEnabled, setEmailEnabled] = useState(true);
@@ -492,6 +497,57 @@ export default function SettingsScreen() {
               </View>
             </View>
             <Ionicons name="chevron-forward" size={17} color="#64748B" />
+          </Pressable>
+        </View>
+
+        {/* App Version & Direct Updates */}
+        <View
+          className={cn(
+            "p-4 rounded-3xl border mb-5",
+            isDark
+              ? "bg-[#141D2E] border-[#23324D]"
+              : "bg-white border-slate-200 shadow-sm shadow-black/5",
+          )}
+        >
+          <Pressable
+            disabled={checkingUpdate}
+            onPress={async () => {
+              setCheckingUpdate(true);
+              try {
+                await checkForAppUpdate({ silent: false });
+              } finally {
+                setCheckingUpdate(false);
+              }
+            }}
+            className="flex-row items-center justify-between active:scale-[0.99]"
+          >
+            <View className="flex-row items-center flex-1 mr-2">
+              <View className="w-10 h-10 rounded-2xl bg-emerald-500/15 items-center justify-center mr-3">
+                <Ionicons
+                  name="cloud-download-outline"
+                  size={19}
+                  color="#10B981"
+                />
+              </View>
+              <View className="flex-1">
+                <Text
+                  className={cn(
+                    "text-sm font-bold",
+                    isDark ? "text-white" : "text-slate-900",
+                  )}
+                >
+                  Check for Updates
+                </Text>
+                <Text className="text-xs text-slate-400 mt-0.5">
+                  Current version v{CURRENT_APP_VERSION}
+                </Text>
+              </View>
+            </View>
+            {checkingUpdate ? (
+              <ActivityIndicator size="small" color="#10B981" />
+            ) : (
+              <Ionicons name="refresh-outline" size={18} color="#10B981" />
+            )}
           </Pressable>
         </View>
 

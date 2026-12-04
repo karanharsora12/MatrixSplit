@@ -25,6 +25,10 @@ function inferDialogType(options: DialogOptions): DialogType {
 
   if (hasDestructive) return 'error';
 
+  if (text.includes('update')) {
+    return 'update';
+  }
+
   if (
     text.includes('success') ||
     text.includes('saved') ||
@@ -66,11 +70,11 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
   options: {
     title: '',
     buttons: [{ text: 'OK' }],
+    dismissable: true,
   },
   activeResolver: null,
 
   show: (options: DialogOptions) => {
-    // Resolve any previous pending confirm
     const prevResolver = get().activeResolver;
     if (prevResolver) {
       prevResolver(false);
@@ -85,6 +89,7 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
     set({
       isOpen: true,
       options: {
+        dismissable: true,
         ...options,
         type,
         buttons,
@@ -95,7 +100,6 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
 
   confirm: (options: ConfirmDialogOptions): Promise<boolean> => {
     return new Promise<boolean>((resolve) => {
-      // Resolve any previous pending confirm
       const prevResolver = get().activeResolver;
       if (prevResolver) {
         prevResolver(false);
@@ -127,6 +131,7 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
           description: options.description,
           type: options.destructive ? 'error' : 'confirm',
           buttons,
+          dismissable: true,
         },
         activeResolver: resolve,
       });
@@ -137,7 +142,6 @@ export const useDialogStore = create<DialogStoreState>((set, get) => ({
     const pendingResolver = get().activeResolver;
     set({ isOpen: false });
     if (pendingResolver) {
-      // Defer fallback false resolution so synchronous Action/Cancel onPress handlers can settle first
       setTimeout(() => {
         if (get().activeResolver === pendingResolver) {
           pendingResolver(false);
@@ -207,8 +211,25 @@ export const dialog = {
     });
   },
 
-  hide: () => {
-    useDialogStore.getState().hide();
+  update: (
+    title: string,
+    description: string,
+    onUpdate: () => void | Promise<void>,
+    options?: { force?: boolean; updateLabel?: string; laterLabel?: string }
+  ) => {
+    const buttons: DialogButton[] = options?.force
+      ? [{ text: options?.updateLabel || 'Update Now', onPress: onUpdate }]
+      : [
+          { text: options?.laterLabel || 'Later', style: 'cancel' },
+          { text: options?.updateLabel || 'Update Now', onPress: onUpdate },
+        ];
+
+    useDialogStore.getState().show({
+      title,
+      description,
+      type: 'update',
+      buttons,
+      dismissable: !options?.force,
+    });
   },
 };
-

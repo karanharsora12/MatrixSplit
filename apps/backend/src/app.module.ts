@@ -12,6 +12,7 @@ import { ActivitiesModule } from './modules/activities/activities.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
+import { AppVersionModule } from './modules/app-version/app-version.module';
 import { JwtAuthGuard } from './common/auth.guard';
 import { EventsGateway } from './gateway/events.gateway';
 
@@ -29,6 +30,7 @@ import { EventsGateway } from './gateway/events.gateway';
     NotificationsModule,
     AnalyticsModule,
     UploadsModule,
+    AppVersionModule,
   ],
   providers: [
     EventsGateway,
